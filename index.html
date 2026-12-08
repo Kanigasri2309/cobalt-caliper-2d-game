@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COBALT CALIPER</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/caliper-icon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <div class="stage-frame" id="stageFrame">
+      <!-- 2D Gameplay Canvas -->
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Cobalt Caliper Game Canvas">
+        Your browser does not support HTML5 Canvas.
+      </canvas>
+
+      <!-- In-Game HUD -->
+      <header class="hud hidden" id="hud">
+        <div class="hud-left">
+          <div class="hud-badge level-pill" id="hudLevelPill">LVL 1 &bull; BEGINNER</div>
+          <div class="hud-integrity" id="hudIntegrity" title="Hull Integrity"></div>
+        </div>
+
+        <div class="hud-center" id="hudObjectives"></div>
+
+        <div class="hud-right">
+          <div class="hud-stat">
+            <span class="hud-label">SCORE</span>
+            <span class="hud-value" id="hudScore">0</span>
+          </div>
+          <div class="hud-stat combo-stat hidden" id="hudComboBox">
+            <span class="hud-label">COMBO</span>
+            <span class="hud-value accent" id="hudCombo">x1</span>
+          </div>
+          <div class="hud-stat timer-stat" id="hudTimerBox">
+            <span class="hud-label">TIME</span>
+            <span class="hud-value" id="hudTimer">01:30</span>
+          </div>
+          <div class="hud-actions">
+            <button type="button" class="icon-btn" id="hudMuteBtn" title="Toggle Mute" aria-label="Toggle Mute">
+              <span id="hudMuteIcon">🔊</span>
+            </button>
+            <button type="button" class="icon-btn" id="hudRestartBtn" title="Restart Level" aria-label="Restart Level">↻</button>
+            <button type="button" class="icon-btn" id="hudPauseBtn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Bottom Quick Hint Bar during gameplay -->
+      <div class="hud-hint hidden" id="hudHint">
+        <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+        <span>Hold &amp; Release <kbd>Space</kbd> / <kbd>Click</kbd> Clamp inside Cobalt Zone</span>
+        <span id="hudPurgeHint" class="hidden"><kbd>E</kbd> / <kbd>Shift</kbd> Purge Red Slag</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
+
+      <!-- MAIN MENU OVERLAY -->
+      <section class="overlay active" id="menuOverlay" aria-label="Main Menu">
+        <div class="panel menu-panel">
+          <div class="menu-top-bar">
+            <span class="status-chip" id="menuProgressChip">SECTOR 1 / 5 UNLOCKED</span>
+            <button type="button" class="pill-btn" id="menuMuteBtn">🔊 Sound: ON</button>
+          </div>
+
+          <div class="brand-block">
+            <img src="assets/images/cobalt-logo.svg" alt="Cobalt Caliper Emblem" class="brand-logo" />
+            <div>
+              <p class="brand-kicker">PRECISION VERNIER EXPEDITION</p>
+              <h1 class="brand-title">COBALT CALIPER</h1>
+              <p class="brand-sub">Measure alloys, collect cobalt shards, purge unstable slag, and survive 5 subterranean sectors.</p>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btnStartGame">
+              <span class="btn-icon">▶</span>
+              <span id="btnStartLabel">Start Game</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnLevelSelect">Level Selection</button>
+            <button type="button" class="btn btn-secondary" id="btnHowToPlay">How to Play</button>
+            <button type="button" class="btn btn-secondary" id="btnSettings">Settings</button>
+          </div>
+
+          <div class="menu-footer">
+            <span>Best Campaign Score: <strong id="menuTotalScore">0</strong></span>
+            <span>Sectors Cleared: <strong id="menuClearedCount">0 / 5</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECTION OVERLAY -->
+      <section class="overlay" id="levelSelectOverlay" aria-label="Level Selection">
+        <div class="panel wide-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">EXPEDITION SECTORS</p>
+              <h2>Level Selection</h2>
+            </div>
+            <button type="button" class="btn btn-ghost" id="btnLevelsBack">← Main Menu</button>
+          </div>
+
+          <div class="levels-grid" id="levelsGrid"></div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY OVERLAY -->
+      <section class="overlay" id="howToPlayOverlay" aria-label="How to Play">
+        <div class="panel wide-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">OPERATOR MANUAL</p>
+              <h2>How to Play</h2>
+            </div>
+            <button type="button" class="btn btn-ghost" id="btnHowBack">← Back</button>
+          </div>
+
+          <div class="guide-grid">
+            <div class="guide-card">
+              <h3>Controls</h3>
+              <ul class="guide-list">
+                <li><kbd>W A S D</kbd> or <kbd>Arrow Keys</kbd> — Pilot the Cobalt Caliper smoothly in any direction.</li>
+                <li>Hold <kbd>Space</kbd> or <kbd>Left Click</kbd> near a Cobalt Part — Lock &amp; close the caliper jaws.</li>
+                <li>Release <kbd>Space</kbd> / <kbd>Click</kbd> — Snap the measurement inside the glowing <strong>Cobalt Tolerance Zone</strong>!</li>
+                <li><kbd>E</kbd> or <kbd>Shift</kbd> or <kbd>Right Click</kbd> — Fire an EMP <strong>Purge Pulse</strong> to vaporize red-hot Defective Slag (Levels 2+).</li>
+                <li><kbd>P</kbd> or <kbd>Esc</kbd> — Pause or resume at any time.</li>
+              </ul>
+            </div>
+
+            <div class="guide-card">
+              <h3>Targets &amp; Hazards</h3>
+              <div class="legend-items">
+                <div class="legend-item">
+                  <img src="assets/images/caliper-icon.svg" alt="Cobalt Part" />
+                  <div>
+                    <strong>Cobalt Parts &amp; Artifacts</strong>
+                    <p>Approach until the target ring glows cyan, then hold &amp; release Clamp inside the blue window.</p>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <img src="assets/images/shard-icon.svg" alt="Cobalt Shard" />
+                  <div>
+                    <strong>Cobalt Shards</strong>
+                    <p>Fly through spinning crystals to collect them. Every 6 shards restores +1 Hull Integrity!</p>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <span class="hazard-dot slag">!</span>
+                  <div>
+                    <strong>Defective Slag &amp; Sector Hazards</strong>
+                    <p>Avoid red-amber slag, lasers, hydraulic crushers, and plasma mines. Purge slag with <kbd>E</kbd> / <kbd>Shift</kbd>!</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-footer-center">
+            <button type="button" class="btn btn-primary" id="btnHowDone">Ready to Calibrate</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS OVERLAY -->
+      <section class="overlay" id="settingsOverlay" aria-label="Settings">
+        <div class="panel modal-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">SYSTEM AUDIO &amp; DATA</p>
+              <h2>Settings</h2>
+            </div>
+            <button type="button" class="btn btn-ghost" id="btnSettingsBack">← Back</button>
+          </div>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div class="setting-info">
+                <label for="musicVolumeSlider">Background Music Volume</label>
+                <span class="setting-val" id="musicVolumeValue">70%</span>
+              </div>
+              <input type="range" id="musicVolumeSlider" min="0" max="100" value="70" />
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label for="sfxVolumeSlider">Sound Effects Volume</label>
+                <span class="setting-val" id="sfxVolumeValue">85%</span>
+              </div>
+              <input type="range" id="sfxVolumeSlider" min="0" max="100" value="85" />
+            </div>
+
+            <div class="setting-row row-inline">
+              <div>
+                <strong>Master Audio Mute</strong>
+                <p class="setting-desc">Silence or restore all music and sound effects.</p>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btnToggleMute">Mute Audio</button>
+            </div>
+
+            <div class="setting-row row-inline danger-zone">
+              <div>
+                <strong>Reset Campaign Progress</strong>
+                <p class="setting-desc">Relock sectors 2–5 and clear saved high scores.</p>
+              </div>
+              <button type="button" class="btn btn-danger" id="btnResetProgress">Reset Save</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section class="overlay" id="pauseOverlay" aria-label="Game Paused">
+        <div class="panel modal-panel compact">
+          <p class="panel-kicker">SYSTEM STANDBY</p>
+          <h2>Calibration Paused</h2>
+          <p class="modal-sub" id="pauseLevelLabel">Level 1 — Shallow Vein Bay</p>
+
+          <div class="stack-actions">
+            <button type="button" class="btn btn-primary" id="btnResumeGame">▶ Resume Game</button>
+            <button type="button" class="btn btn-secondary" id="btnPauseRestart">↻ Restart Level</button>
+            <button type="button" class="btn btn-secondary" id="btnPauseSettings">⚙ Settings</button>
+            <button type="button" class="btn btn-ghost" id="btnPauseMenu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETE OVERLAY -->
+      <section class="overlay" id="levelCompleteOverlay" aria-label="Level Complete">
+        <div class="panel modal-panel">
+          <p class="panel-kicker success-text">SECTOR CALIBRATION COMPLETE</p>
+          <h2 id="completeTitle">Level 1 Cleared!</h2>
+          <div class="stars-row" id="completeStars">★★★</div>
+          <div class="unlock-banner hidden" id="unlockBanner">🔓 UNLOCKED NEXT SECTOR!</div>
+
+          <div class="summary-grid">
+            <div class="summary-item"><span>Calibration Score</span><strong id="sumBaseScore">0</strong></div>
+            <div class="summary-item"><span>Time Bonus</span><strong id="sumTimeBonus">0</strong></div>
+            <div class="summary-item"><span>Integrity Bonus</span><strong id="sumShieldBonus">0</strong></div>
+            <div class="summary-item"><span>Max Combo</span><strong id="sumMaxCombo">x1</strong></div>
+            <div class="summary-item total"><span>Total Level Score</span><strong id="sumTotalScore">0</strong></div>
+          </div>
+
+          <div class="row-actions">
+            <button type="button" class="btn btn-primary" id="btnNextLevel">Next Level →</button>
+            <button type="button" class="btn btn-secondary" id="btnCompleteReplay">↻ Replay</button>
+            <button type="button" class="btn btn-ghost" id="btnCompleteMenu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICTORY OVERLAY (LEVEL 5 FINALE) -->
+      <section class="overlay" id="victoryOverlay" aria-label="Campaign Victory">
+        <div class="panel modal-panel victory-panel">
+          <p class="panel-kicker gold-text">SOVEREIGN SINGULARITY STABILIZED</p>
+          <h2>Grand Victory!</h2>
+          <div class="stars-row gold" id="victoryStars">★★★</div>
+          <p class="modal-sub">All 5 deep-crust sectors calibrated with master cobalt precision.</p>
+
+          <div class="summary-grid">
+            <div class="summary-item"><span>Final Level Score</span><strong id="vicLevelScore">0</strong></div>
+            <div class="summary-item"><span>Time Bonus</span><strong id="vicTimeBonus">0</strong></div>
+            <div class="summary-item"><span>Max Combo</span><strong id="vicMaxCombo">x1</strong></div>
+            <div class="summary-item total"><span>Total Campaign Score</span><strong id="vicTotalCampaign">0</strong></div>
+          </div>
+
+          <div class="row-actions">
+            <button type="button" class="btn btn-primary" id="btnVictoryReplay">↻ Replay Finale</button>
+            <button type="button" class="btn btn-secondary" id="btnVictoryLevels">Level Select</button>
+            <button type="button" class="btn btn-ghost" id="btnVictoryMenu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER OVERLAY -->
+      <section class="overlay" id="gameOverOverlay" aria-label="Game Over">
+        <div class="panel modal-panel danger-panel">
+          <p class="panel-kicker danger-text">CALIBRATION ABORTED</p>
+          <h2>Game Over</h2>
+          <p class="modal-sub" id="gameOverReason">Hull integrity depleted inside the sector.</p>
+
+          <div class="summary-grid">
+            <div class="summary-item"><span>Sector</span><strong id="overLevelName">Level 1</strong></div>
+            <div class="summary-item"><span>Score Reached</span><strong id="overScore">0</strong></div>
+          </div>
+
+          <div class="row-actions">
+            <button type="button" class="btn btn-primary" id="btnGameOverRetry">↻ Retry Level</button>
+            <button type="button" class="btn btn-secondary" id="btnGameOverLevels">Level Select</button>
+            <button type="button" class="btn btn-ghost" id="btnGameOverMenu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
